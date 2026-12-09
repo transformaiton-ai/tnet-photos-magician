@@ -224,19 +224,11 @@ studio/transformaiton-logo.png  The Transformaiton logo, on a white pill in the 
 assets/demo-magic-v2.gif The magic trick: cards fly, wrong card, right card, applause
 ```
 
-## Built by Transformaiton.com
+## Built by Transformaiton.net
 
-[Transformaiton.com](https://transformaiton.com/) is an AI consultancy for small businesses. TNet Photos Magician is one of the practical tools we share with customers: a camera roll you can actually find things in, without sending the originals away and without deleting anything.
+[Transformaiton.net](https://transformaiton.net/) is an AI Advisors Marketplace. TNet Photos Magician is one of the practical tools we share with customers: a camera roll you can actually find things in, without sending the originals away and without deleting anything.
 
-- Website: [https://transformaiton.com/](https://transformaiton.com/)
-- Tool page: [https://www.transformaiton.net/tools/tnet-photoSorter](https://www.transformaiton.net/tools/tnet-photoSorter)
-- Email: [info@transformaiton.com](mailto:info@transformaiton.com)
+- Website: [https://transformaiton.net/](https://transformaiton.net/)
+- Tool page: [https://www.transformaiton.net/tools/tnet-photos-magician](https://www.transformaiton.net/tools/tnet-photos-magician)
+- Email: [info@transformaiton.net](mailto:info@transformaiton.net)
 - GitHub: [https://github.com/transformaiton-ai](https://github.com/transformaiton-ai)
-
-## Credits
-
-TNet Photos Magician is based on [gallery-sorter](https://github.com/Brain-ai-biz/gallery-sorter) by Eden Bibas. It is used here with permission, under the MIT license. This copy is maintained by Transformaiton.com. The original copyright is preserved in [LICENSE](LICENSE), which also records Transformaiton.com as a copyright holder for these modifications.
-
-## License
-
-[MIT](LICENSE). Copyright (c) 2026 Eden Bibas / Brain. Copyright (c) 2026 Transformaiton.com.
