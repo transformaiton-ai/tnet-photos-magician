@@ -2,6 +2,23 @@
 
 **Years of photos. Sorted into folders. In minutes.**
 
+## v2.1.0 — local face clustering: name them once
+
+**Same person in 300 photos? Name them once.** ALO finds faces and groups
+the same person together **entirely on your computer** — faces never leave
+it, no cloud, no account, no API key. In the **People** section you see a
+card per person (face photos + count), type their name once, and every
+photo of them is tagged (index.json + optional .xmp). Merge two groups
+that are the same person, or tap "not them" to split a wrong face out.
+Unnamed groups stay "Person 1", "Person 2"… Arrange-by-people uses these
+names. Each photo is processed once (cached by fingerprint); re-runs only
+touch new photos.
+
+Engine: OpenCV YuNet + SFace ONNX models (38.9 MB one-time download,
+button in the People section, stored on your computer only) plus the free
+add-on `pip install opencv-python-headless` (see
+`requirements-faces.txt`). Without them, everything else works as before.
+
 ## v2.0.0 — now a tool, not a skill
 
 No more opening Claude Code inside your photo folder, no slash commands.
@@ -26,10 +43,8 @@ python scripts/app.py
    once on those images** — each photo is indexed by its fingerprint, so
    later runs scan only new photos.
 
-People's names, honestly: ALO does not guess faces. You give him the names,
-and during the Deep Scan your own Claude/GPT tags only those names. Photos
-with no named person land in "People / No named person"; unscanned ones say
-"Needs Deep Scan" instead of pretending.
+People's names: use the People section (v2.1 local face groups, name once).
+Names you list for the Deep Scan are also matched by your own Claude/GPT.
 
 
 Your camera roll has 10,000 photos from years of birthdays, trips, receipts, screenshots and everything in between, and you cannot find anything by scrolling. TNet Photos Magician sorts the whole roll into folders on your computer — by date, with trips together and duplicates and blurry shots set aside for review. That is the main job, and it is fast, free, and local: no AI, no key, no tokens.

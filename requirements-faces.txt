@@ -1,0 +1,4 @@
+# Optional, only for v2.1 local face clustering (People view).
+# The tool works without it; the People view explains this step.
+# Face models (YuNet+SFace ONNX, 38.9 MB) download one-time from the app.
+opencv-python-headless>=4.8
