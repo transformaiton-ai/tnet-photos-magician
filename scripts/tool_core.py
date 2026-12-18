@@ -6,9 +6,10 @@ Search by description is gated behind a one-time, incremental Deep Scan:
 each photo is indexed once, keyed by its SHA-256 hash, so re-running only
 ever scans new/changed photos. No API key: labelling is done by the user's
 own Claude/GPT membership (labels file), or an optional Gemini/OpenAI key.
-People: there is no fake face recognition here. Names come from the user's
-own list matched against Deep Scan labels (their LLM vision), or names the
-user tags by hand. Unlabelled people photos say so plainly.
+People (v2.1): real LOCAL face clustering (scripts/faces.py, YuNet+SFace
+ONNX on this computer — faces never leave it, no cloud, no API key).
+"Same person in 300 photos, name them once": name a cluster and every
+photo in it is tagged. Deep Scan people_names still work alongside it.
 """
 import hashlib, json, math, os, re, shutil
 from collections import Counter, defaultdict
@@ -17,7 +18,7 @@ from pathlib import Path
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
 REVIEW = "Review before deleting"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 def sha256_file(p):
     h = hashlib.sha256()
@@ -161,6 +162,9 @@ def folder_for(photo, rules):
             wanted = [w.strip() for w in rules.get("people_names", []) if w.strip()]
             names = [w for w in wanted if w.lower() in photo["people"].lower()]
         if names: return "People/" + _safe(names[0])
+        labels = photo.get("people_cluster_labels") or []
+        if labels: return "People/" + _safe(labels[0])
+        if photo.get("faces_processed"): return "People/No face found"
         return "People/Needs Deep Scan" if not photo.get("indexed") else "People/No named person"
     if mode == "location":
         if photo.get("place"): return "Places/" + _safe(photo["place"])

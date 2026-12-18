@@ -18,10 +18,14 @@ from urllib.parse import urlparse, parse_qs
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import HOME
 from tool_core import LibraryIndex, scan_folder, plan_arrange, apply_plan, search_description, VERSION
+from faces import FaceStore, OpenCVFaceEngine, model_status, download_models, face_crop_bytes
 
 HERE = Path(__file__).resolve().parent.parent
 STATE = {"root": None, "photos": [], "plan": None}
 INDEX = LibraryIndex(HOME / "library-index.json")
+FACES = FaceStore(HOME / "faces.json")
+def attach_all(photos):
+    return FACES.attach(INDEX.attach(photos))
 
 def pick_folder_native():
     try:
@@ -42,7 +46,9 @@ def summary():
             "blurry": sum(1 for p in photos if p.get("blurry")),
             "with_gps": sum(1 for p in photos if p.get("lat") is not None),
             "indexed": len(photos) - len(need) - len([p for p in photos if "error" in p]),
-            "needs_scan": len(need), "version": VERSION}
+            "needs_scan": len(need), "version": VERSION,
+            "faces_processed": sum(1 for p in photos if p.get("faces_processed")),
+            "faces_found": sum(p.get("faces_found", 0) for p in photos)}
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -65,6 +71,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data))); self.end_headers()
             self.wfile.write(data); return
         if u.path == "/api/state": return self._json(summary())
+        if u.path == "/api/people/status":
+            return self._json({**model_status(HOME), "people": FACES.people(STATE["photos"]),
+                               "threshold": FACES.data.get("threshold")})
+        if u.path == "/api/face-crop":
+            q = parse_qs(u.query); sha = (q.get("sha") or [""])[0]
+            i = int((q.get("i") or ["0"])[0])
+            photo = next((p for p in STATE["photos"] if p.get("sha256") == sha), None)
+            rec = FACES.data["photos"].get(sha, {})
+            if not photo or i >= len(rec.get("faces", [])):
+                return self._json({"error": "no such face"}, 404)
+            data = face_crop_bytes(photo["src"], rec["faces"][i]["box"])
+            self.send_response(200); self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data))); self.end_headers()
+            self.wfile.write(data); return
         self._json({"error": "not found"}, 404)
     def do_POST(self):
         u = urlparse(self.path)
@@ -76,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/open-folder":
                 root = (b.get("path") or "").strip()
                 if not root: return self._json({"error": "Choose a folder first."}, 400)
-                STATE["photos"] = INDEX.attach(scan_folder(root))
+                STATE["photos"] = attach_all(scan_folder(root))
                 STATE["root"] = str(Path(root).expanduser().resolve()); STATE["plan"] = None
                 return self._json(summary())
             if u.path == "/api/plan":
@@ -104,6 +124,34 @@ class Handler(BaseHTTPRequestHandler):
                                    "It only has to be done once per photo — later runs scan only new photos."})
                 return self._json({"hits": search_description(STATE["photos"], b.get("query", "")),
                                    "unscanned": len(need)})
+            if u.path == "/api/people/download-models":
+                return self._json(download_models(HOME))
+            if u.path == "/api/people/find":
+                # Local only: faces never leave this computer. Incremental by hash.
+                if not STATE["photos"]: return self._json({"error": "Open a folder first."}, 400)
+                st = model_status(HOME)
+                if not st["ready"]:
+                    return self._json({"error": "Face models not ready yet.", "status": st}, 400)
+                res = FACES.process(STATE["photos"], OpenCVFaceEngine(HOME))
+                people = FACES.cluster(STATE["photos"], b.get("threshold"))
+                STATE["photos"] = attach_all(STATE["photos"])
+                return self._json({**res, "people": people, **summary()})
+            if u.path == "/api/people/cluster":
+                people = FACES.cluster(STATE["photos"], b.get("threshold"))
+                STATE["photos"] = attach_all(STATE["photos"])
+                return self._json({"people": people})
+            if u.path == "/api/people/name":
+                r = FACES.name_cluster(b.get("cluster", ""), b.get("name", ""))
+                STATE["photos"] = attach_all(STATE["photos"])
+                return self._json({**r, "people": FACES.people(STATE["photos"])})
+            if u.path == "/api/people/merge":
+                FACES.merge_clusters(b.get("keep", ""), b.get("other", ""))
+                STATE["photos"] = attach_all(STATE["photos"])
+                return self._json({"people": FACES.people(STATE["photos"])})
+            if u.path == "/api/people/split":
+                FACES.split_face(b.get("face_id", ""))
+                STATE["photos"] = attach_all(STATE["photos"])
+                return self._json({"people": FACES.people(STATE["photos"])})
             if u.path == "/api/deep-scan/queue":
                 # Permission granted in the UI. Write the labelling queue for the
                 # user's own Claude/GPT (no key): only photos never scanned before.
@@ -129,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
                 by_name = {p["filename"]: p["sha256"] for p in STATE["photos"] if "sha256" in p}
                 labels = {by_name.get(k, k): v for k, v in labels.items()}
                 n = INDEX.import_labels(labels)
-                STATE["photos"] = INDEX.attach(STATE["photos"])
+                STATE["photos"] = attach_all(STATE["photos"])
                 return self._json({"imported": n, **summary()})
             self._json({"error": "not found"}, 404)
         except Exception as e:
@@ -142,7 +190,7 @@ def main():
     ap.add_argument("--folder", help="open this folder on start")
     args = ap.parse_args()
     if args.folder:
-        STATE["photos"] = INDEX.attach(scan_folder(args.folder))
+        STATE["photos"] = attach_all(scan_folder(args.folder))
         STATE["root"] = str(Path(args.folder).expanduser().resolve())
     url = f"http://127.0.0.1:{args.port}"
     print(f"TNet Photos Magician v{VERSION} — {url}  (Ctrl+C to stop)")
