@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TNet Photos Magician — Transformaiton</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--aqua:#77cebf;--blue:#7c9cf0;--ink:#eaf1f8;--mute:#8fa3bf;--card:#0d162c;--line:rgba(143,163,191,.3)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif;background:#08101f;color:var(--ink)}
+header{display:flex;align-items:center;gap:14px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.brand-pill{background:#fff;border-radius:12px;padding:7px 12px}.brand-pill img{height:34px;display:block}
+header h1{font-size:22px;margin:0;letter-spacing:-.01em}header .sub{color:var(--mute);font-size:13px}
+header .slogan{color:var(--aqua);font-weight:600;font-size:13px}
+header a.help{margin-left:auto;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:22px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h2{margin:0 0 6px;font-size:18px}.card p{color:var(--mute);line-height:1.55;margin:6px 0}
+button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;
+ background:linear-gradient(90deg,var(--aqua),var(--blue));color:#06101f}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;color:var(--ink);background:#060b17;border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row input[type=text]{flex:1;min-width:240px}
+.alo{display:flex;gap:16px;align-items:center}.alo img{width:92px;height:92px;object-fit:cover;border-radius:50%;border:2px solid rgba(119,206,191,.6)}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}.stats b{font-size:24px;display:block}.stats span{color:var(--mute);font-size:12px}
+label.q{display:block;margin:14px 0 6px;font-weight:600}
+.choices{display:flex;gap:10px;flex-wrap:wrap}
+.choice{border:1px solid var(--line);border-radius:14px;padding:12px 16px;cursor:pointer;background:#060b17}
+.choice.on{border-color:var(--aqua);box-shadow:0 0 0 1px var(--aqua)}
+.choice small{display:block;color:var(--mute);margin-top:3px;font-weight:400}
+table{width:100%;border-collapse:collapse;margin-top:10px}td{padding:7px 4px;border-bottom:1px solid rgba(143,163,191,.15)}
+td.n{text-align:right;font-weight:800;color:var(--aqua)}
+.note{font-size:13px;color:var(--mute);line-height:1.55}.warn{border:1px solid rgba(255,209,102,.55);background:rgba(255,209,102,.07);border-radius:14px;padding:14px;line-height:1.6}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;max-width:560px;width:92vw;padding:24px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.hit{padding:10px 0;border-bottom:1px solid rgba(143,163,191,.15)}.hit small{color:var(--mute);display:block}
+#msg{white-space:pre-wrap}
+</style></head><body>
+<header>
+  <span class="brand-pill"><img src="transformaiton-logo.png" alt="Transformaiton"></span>
+  <div><h1>Transformation Photos Magician</h1>
+  <div class="sub">transformaiton.net</div><div class="slogan">Your AI Advisor is waiting for you</div></div>
+  <a class="help" href="https://www.transformaiton.net/tools/tnet-photos-magician" target="_blank" rel="noopener">Help</a>
+</header>
+<main>
+  <section class="card alo"><img src="alo-magician.png" alt="ALO the Magician">
+    <div><h2>ALO sorts your pictures. This is a tool — no skill, no slash command.</h2>
+    <p>Open the folder with your pictures. ALO scans it and every subfolder, asks how you want
+    them arranged, shows you the plan, and only then copies (or moves, if you say so). Nothing is ever deleted.</p></div>
+  </section>
+
+  <section class="card"><h2>1. Open your pictures folder</h2>
+    <div class="row"><button id="pick">Open Folder</button>
+    <input type="text" id="path" placeholder="…or paste the folder path, e.g. C:\Users\You\Pictures">
+    <button class="ghost" id="open">Scan this folder</button></div>
+    <div class="stats" id="stats"></div><p class="note" id="scan-note"></p>
+  </section>
+
+  <section class="card"><h2>2. How should ALO arrange them?</h2>
+    <label class="q">Arrange by…</label>
+    <div class="choices" id="mode">
+      <div class="choice on" data-v="date">Dates<small>Folders by year and month, from the photo date</small></div>
+      <div class="choice" data-v="people">People's names<small>Local face groups below — name each person once</small></div>
+      <div class="choice" data-v="location">Locations<small>From GPS in the photo, or the place ALO learned</small></div>
+      <div class="choice" data-v="topic">Topics<small>Family, Food, Pets… needs the Deep Scan</small></div>
+    </div>
+    <div id="date-opts"><label class="q">Date folders</label>
+      <select id="gran"><option value="year-month">2024-06 (year-month)</option>
+      <option value="year">2024 (year)</option><option value="year/month">2024 / 06</option></select></div>
+    <div id="people-opts" hidden><label class="q">Whose names should ALO look for? (comma separated)</label>
+      <input type="text" id="names" style="width:100%" placeholder="Mom, Dad, Bentley">
+      <p class="note">Best way: use <b>People</b> below — ALO groups the same face locally and you
+      name each person once. Names you list here are also matched during the Deep Scan.</p></div>
+    <label class="q">Copy or move?</label>
+    <div class="choices" id="action">
+      <div class="choice on" data-v="copy">Copy<small>Originals stay exactly where they are (recommended)</small></div>
+      <div class="choice" data-v="move">Move<small>Originals move into the new folders — you will confirm</small></div>
+    </div>
+    <label class="q">Put the arranged folders in…</label>
+    <input type="text" id="dest" style="width:100%" placeholder="Leave empty for Pictures / TNet Photos Magician">
+    <label class="note" style="display:block;margin-top:10px"><input type="checkbox" id="xmp">
+      Also write tags as .xmp sidecar files next to each photo (tags always go into index.json)</label>
+    <p class="note">Duplicates and blurry shots always go to “Review before deleting” — never deleted.</p>
+    <div class="row"><button id="plan">Preview the plan</button>
+    <button id="apply" disabled>Arrange my pictures</button></div>
+    <div id="plan-out"></div>
+  </section>
+
+  <section class="card"><h2>3. People — same person in 300 photos, name them once</h2>
+    <p>ALO finds faces and groups the same person together, <b>entirely on this computer</b>.
+    Faces never leave your computer — no cloud, no account, no API key. Name a person once and
+    every photo of them is tagged. Each photo is processed once; new photos only, next time.</p>
+    <div id="people-status" class="note">Checking face models…</div>
+    <div class="row" style="margin-top:10px"><button id="find-people">Find people in my photos</button>
+    <button class="ghost" id="dl-models" hidden>Download face models</button></div>
+    <label class="q">Grouping strictness <span class="note">(higher = stricter, fewer wrong matches)</span></label>
+    <input type="range" id="threshold" min="0.2" max="0.6" step="0.01" value="0.363" style="width:260px">
+    <span id="threshold-v" class="note">0.363</span>
+    <div id="people" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:14px"></div>
+  </section>
+
+  <section class="card"><h2>4. Search by description of the image</h2>
+    <p>“Find the picture from the 70s where I wore a yellow jacket.” ALO can only do this after he
+    has learned your photos — the one-time Deep Scan.</p>
+    <div class="row"><input type="text" id="q" placeholder="Describe the image…">
+    <button id="search">Search by description</button></div>
+    <div id="hits"></div>
+  </section>
+  <p class="note" id="msg"></p>
+</main>
+
+<dialog id="scan-dialog"><h2>Allow the Deep Scan?</h2>
+  <div class="warn" id="scan-warn"></div>
+  <p class="note">How it works, with no API key: ALO writes a queue of the photos he has never
+  seen. Your own Claude or GPT (your membership) labels them, and the labels are imported back
+  into ALO's index on this computer. <b>The Deep Scan only has to be done once on those images.</b>
+  It runs again only for new photos — already-indexed photos are skipped by their fingerprint,
+  so you never pay tokens for the same photo twice.</p>
+  <div class="row"><button id="scan-yes">Yes — start the Deep Scan</button>
+  <button class="ghost" id="scan-no">Not now</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const api=async(p,b)=>{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+  const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status); return j};
+let mode='date', action='copy';
+function choices(id,fn){$(id).addEventListener('click',e=>{const c=e.target.closest('.choice');if(!c)return;
+  [...$(id).children].forEach(x=>x.classList.toggle('on',x===c));fn(c.dataset.v)})}
+choices('mode',v=>{mode=v;$('date-opts').hidden=v!=='date';$('people-opts').hidden=v!=='people'});
+choices('action',v=>action=v);
+function showStats(s){$('stats').innerHTML=[['Photos found',s.total],['Duplicates',s.duplicates],
+  ['Blurry',s.blurry],['With location',s.with_gps],['ALO already knows',s.indexed],['Not scanned yet',s.needs_scan]]
+  .map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');
+  $('scan-note').textContent=s.root?('Scanned '+s.root+' and all its subfolders. Originals untouched.') :''}
+async function openFolder(path){$('msg').textContent='Scanning…';
+  try{showStats(await api('/api/open-folder',{path}));$('msg').textContent='';$('apply').disabled=true}
+  catch(e){$('msg').textContent=e.message}}
+$('pick').onclick=async()=>{const r=await api('/api/pick-folder');
+  if(r.path){$('path').value=r.path;openFolder(r.path)}
+  else $('msg').textContent='No folder picker on this computer — paste the folder path and press “Scan this folder”.'};
+$('open').onclick=()=>openFolder($('path').value);
+function rules(){return{mode,date_granularity:$('gran').value,
+  people_names:$('names').value.split(',').map(s=>s.trim()).filter(Boolean)}}
+$('plan').onclick=async()=>{try{const p=await api('/api/plan',{rules:rules()});
+  $('plan-out').innerHTML='<table>'+Object.entries(p.folders)
+    .map(([k,v])=>`<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('')+'</table>'
+    +`<p class="note">${p.total} photos. This is only a preview — nothing has been copied or moved yet.</p>`;
+  $('apply').disabled=false}catch(e){$('msg').textContent=e.message}};
+$('apply').onclick=async()=>{let confirm=false;
+  if(action==='move'){confirm=confirm('Move the originals into the new folders? They will no longer be in the old folder. Nothing is deleted.');
+    if(!confirm)return}
+  try{const r=await api('/api/apply',{action,confirm_move:confirm,dest:$('dest').value,xmp:$('xmp').checked});
+    $('msg').textContent=`Done — ${r.done} photos ${action==='move'?'moved':'copied'} to ${r.dest}\nTags and descriptions are in ${r.index}`;
+  }catch(e){$('msg').textContent=e.message}};
+async function doSearch(allowPartial){const r=await api('/api/search',{query:$('q').value,allow_partial:allowPartial});
+  if(r.needs_deep_scan){$('scan-warn').innerHTML=`<b>${r.unscanned} of ${r.total} photos are not scanned yet.</b><br>${r.warning}`;
+    $('scan-dialog').showModal();return}
+  $('hits').innerHTML=r.hits.length?r.hits.map(h=>
+    `<div class="hit"><b>${h.filename}</b> <small>${h.date.slice(0,10)} — ${h.description||''}</small></div>`).join('')
+    :'<p class="note">ALO could not find that description in the index.</p>'}
+$('search').onclick=()=>doSearch(false).catch(e=>$('msg').textContent=e.message);
+$('scan-no').onclick=()=>{$('scan-dialog').close();doSearch(true)};
+$('scan-yes').onclick=async()=>{$('scan-dialog').close();
+  try{const r=await api('/api/deep-scan/queue',{permission:true,people_names:rules().people_names});
+    $('msg').textContent=`Deep Scan queue ready: ${r.queued} new photos to learn (${r.already_indexed} already indexed and skipped).\n`
+      +`Queue file: ${r.queue_file}\nAsk your Claude/GPT to label that queue (your membership, no API key) `
+      +`and import the labels — then search works, and only new photos are ever scanned again.`;
+  }catch(e){$('msg').textContent=e.message}};
+
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function peopleCards(cards){$('people').innerHTML=cards.map(c=>`
+  <div class="card" style="padding:14px">
+    <div class="row">${c.members.slice(0,6).map(m=>{const i=m.face_id.split(':')[1];
+      return `<span style="text-align:center"><img src="/api/face-crop?sha=${m.sha256}&i=${i}"
+        style="width:64px;height:64px;object-fit:cover;border-radius:12px" title="${esc(m.filename)}">
+        <br><button class="ghost" style="padding:2px 8px;font-size:11px" onclick="splitFace('${m.face_id}')">not them</button></span>`}).join('')}</div>
+    <p style="margin:8px 0 2px"><b>${esc(c.label)}</b> <span class="note">${c.photos} photos · ${c.faces} faces</span></p>
+    <div class="row"><input type="text" id="name-${c.cluster}" value="${esc(c.name)}" placeholder="Name this person…" style="flex:1;min-width:110px">
+    <button onclick="nameCluster('${c.cluster}')">Name</button></div>
+    ${cards.length>1?`<div class="row" style="margin-top:8px"><select id="merge-${c.cluster}">
+      ${cards.filter(x=>x.cluster!==c.cluster).map(x=>`<option value="${x.cluster}">${esc(x.label)}</option>`).join('')}</select>
+      <button class="ghost" onclick="mergeCluster('${c.cluster}')">Same person as… merge</button></div>`:''}
+  </div>`).join('')||'<p class="note">No people found yet — open a folder and press “Find people”.</p>'}
+async function peopleStatus(){const s=await (await fetch('/api/people/status')).json();
+  $('threshold').value=s.threshold||0.363;$('threshold-v').textContent=Number(s.threshold||0.363).toFixed(3);
+  if(s.ready){$('people-status').textContent='Face models ready on this computer. Faces never leave it.';
+    $('dl-models').hidden=true;$('find-people').disabled=false}
+  else{$('dl-models').hidden=s.opencv?false:true;
+    $('dl-models').textContent=`Download face models (${s.download_mb} MB, one time)`;
+    $('people-status').innerHTML=s.opencv
+      ?`One-time download: YuNet + SFace face models, ${s.download_mb} MB total, stored on this computer only.`
+      :'Face grouping needs one free add-on first: <b>pip install opencv-python-headless</b> — then restart the tool. Everything else works without it.'}
+  peopleCards(s.people||[])}
+window.nameCluster=async k=>{const r=await api('/api/people/name',{cluster:k,name:$('name-'+k).value});
+  peopleCards(r.people);$('msg').textContent=r.name?`Named “${r.name}” — every photo in that group is now tagged ${r.name}.`:'Name cleared.'};
+window.mergeCluster=async k=>{const r=await api('/api/people/merge',{keep:k,other:$('merge-'+k).value});peopleCards(r.people)};
+window.splitFace=async fid=>{const r=await api('/api/people/split',{face_id:fid});peopleCards(r.people);
+  $('msg').textContent='Moved that face into its own person group.'};
+$('dl-models').onclick=async()=>{$('msg').textContent='Downloading face models (one time)…';
+  try{await api('/api/people/download-models');$('msg').textContent='Face models downloaded to this computer.';peopleStatus()}
+  catch(e){$('msg').textContent=e.message}};
+$('find-people').onclick=async()=>{$('msg').textContent='ALO is finding faces on this computer… (only new photos; already-processed are skipped)';
+  try{const r=await api('/api/people/find',{threshold:Number($('threshold').value)});
+    peopleCards(r.people);showStats(r);
+    $('msg').textContent=`Processed ${r.processed} new photos (${r.skipped_cached} already done, skipped). `
+      +`Found ${r.people.length} people groups. Name each person once below.`}
+  catch(e){$('msg').textContent=e.message;peopleStatus()}};
+$('threshold').oninput=()=>$('threshold-v').textContent=Number($('threshold').value).toFixed(3);
+$('threshold').onchange=async()=>{try{const r=await api('/api/people/cluster',{threshold:Number($('threshold').value)});
+  peopleCards(r.people)}catch(e){$('msg').textContent=e.message}};
+peopleStatus().catch(()=>{});
+fetch('/api/state').then(r=>r.json()).then(s=>{if(s.total)showStats(s)});
+</script></body></html>
