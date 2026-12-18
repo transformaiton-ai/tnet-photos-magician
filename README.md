@@ -2,6 +2,36 @@
 
 **Years of photos. Sorted into folders. In minutes.**
 
+## v2.0.0 — now a tool, not a skill
+
+No more opening Claude Code inside your photo folder, no slash commands.
+Start the tool and click:
+
+```
+python scripts/app.py
+```
+
+1. **Open Folder** — choose the folder with your pictures. ALO scans it and
+   every subfolder.
+2. **Answer how to arrange them** — by **dates**, by **people's names**, by
+   **locations**, or by **topics**; copy (default) or move (only if you
+   confirm); where the folders go; optional `.xmp` tag sidecars. Tags always
+   go into `index.json` in the destination.
+3. **Preview the plan**, then arrange. Duplicates and blurry shots go to
+   "Review before deleting". Nothing is ever deleted.
+4. **Search by description of the image** — clicking it first asks your
+   permission for the **Deep Scan** and warns it may take a long time. The
+   scan looks at every photo once, learns and indexes it (your own Claude/GPT
+   membership, no API key), and then search works. **It only has to be done
+   once on those images** — each photo is indexed by its fingerprint, so
+   later runs scan only new photos.
+
+People's names, honestly: ALO does not guess faces. You give him the names,
+and during the Deep Scan your own Claude/GPT tags only those names. Photos
+with no named person land in "People / No named person"; unscanned ones say
+"Needs Deep Scan" instead of pretending.
+
+
 Your camera roll has 10,000 photos from years of birthdays, trips, receipts, screenshots and everything in between, and you cannot find anything by scrolling. TNet Photos Magician sorts the whole roll into folders on your computer — by date, with trips together and duplicates and blurry shots set aside for review. That is the main job, and it is fast, free, and local: no AI, no key, no tokens.
 
 Then, only if you want it, there is a bonus: the **Deep AI Scan**. ALO learns what is in every photo and writes it into one index file in your photo folder — and then he can find any photo for you, like a card trick.
@@ -202,7 +232,12 @@ The [usage guide](docs/usage.md) covers Takeout disk space, Mac Photos permissio
 ## What is in this repo
 
 ```
-SKILL.md                 Instructions Claude follows
+scripts/app.py           THE TOOL: Open Folder, arrange questions, preview, search by description
+scripts/tool_core.py     Scan/plan/apply/search core + incremental Deep Scan index (by photo hash)
+studio/tool.html         The tool UI (Transformaiton + ALO the Magician)
+tests/test_tool.py       Tool tests on the demo roll
+AGENTS.md / tnet.json    Agent instructions + tool manifest (v2.0.0)
+SKILL.md                 Legacy pipeline instructions (animated studio, phone sources)
 docs/install.md          Install, step by step
 docs/usage.md            Running a sort, the Deep AI Scan, folders, and troubleshooting
 reference/devices.md     How to get photos off each phone
@@ -224,11 +259,19 @@ studio/transformaiton-logo.png  The Transformaiton logo, on a white pill in the 
 assets/demo-magic-v2.gif The magic trick: cards fly, wrong card, right card, applause
 ```
 
-## Built by Transformaiton.net
+## Built by Transformaiton.com
 
-[Transformaiton.net](https://transformaiton.net/) is an AI Advisors Marketplace. TNet Photos Magician is one of the practical tools we share with customers: a camera roll you can actually find things in, without sending the originals away and without deleting anything.
+[Transformaiton.com](https://transformaiton.com/) is an AI consultancy for small businesses. TNet Photos Magician is one of the practical tools we share with customers: a camera roll you can actually find things in, without sending the originals away and without deleting anything.
 
-- Website: [https://transformaiton.net/](https://transformaiton.net/)
+- Website: [https://transformaiton.com/](https://transformaiton.com/)
 - Tool page: [https://www.transformaiton.net/tools/tnet-photos-magician](https://www.transformaiton.net/tools/tnet-photos-magician)
-- Email: [info@transformaiton.net](mailto:info@transformaiton.net)
+- Email: [info@transformaiton.com](mailto:info@transformaiton.com)
 - GitHub: [https://github.com/transformaiton-ai](https://github.com/transformaiton-ai)
+
+## Credits
+
+TNet Photos Magician is based on [gallery-sorter](https://github.com/Brain-ai-biz/gallery-sorter) by Eden Bibas. It is used here with permission, under the MIT license. This copy is maintained by Transformaiton.com. The original copyright is preserved in [LICENSE](LICENSE), which also records Transformaiton.com as a copyright holder for these modifications.
+
+## License
+
+[MIT](LICENSE). Copyright (c) 2026 Eden Bibas / Brain. Copyright (c) 2026 Transformaiton.com.
