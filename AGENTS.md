@@ -1,40 +1,49 @@
 # TNet Photos Magician — agent instructions
 
-Version 2.1.0. This is a **tool**, not a skill. Do not tell the user to open
-Claude Code inside their photo folder or to type a slash command. Start the
-tool and let them click:
+Version 3.0.0. A **desktop app** (Electron), not a browser page, not a
+skill, not a slash command. Never tell the user to open Claude Code inside
+their photo folder, and never open http://127.0.0.1:8765 (that was v2,
+retired — it scanned synchronously with no progress and looked stuck).
 
-```
-python scripts/app.py
-```
+## Install / upgrade (user said `Setup github.com/transformaiton-ai/tnet-photos-magician`)
 
-That opens the local app (127.0.0.1 only): **Open Folder** button → scans the
-folder and all subfolders → arrange questions (dates / people's names /
-locations / topics, copy or move) → preview plan → arrange. Tags go into
-`index.json` in the destination (optional `.xmp` sidecars).
+1. Clone/pull into a permanent folder, e.g. `C:\TNetPhotosMagician` on
+   Windows (never Downloads/temp).
+2. Run `install.bat` (Windows) or `./install.sh` (Mac/Linux). It installs
+   Node.js via winget if missing, then Electron + the optional face engine
+   (`onnxruntime-node`), and puts a **Photos Magician** shortcut on the
+   Desktop. Walk the user through any installer clicks in baby steps.
+3. Launch it (`start.bat` / `./start.sh`) and confirm the app window opens
+   with ALO and the three tabs: Sort Images, Find by Description,
+   Face Recognition.
+4. First run: Face Recognition tab → "Download face models (38.9 MB, one
+   time)" if they want people grouping.
 
-**Search by description of the image** is gated: clicking it asks permission
-for the Deep Scan and warns it may take a long time. The Deep Scan labels each
-photo once, keyed by SHA-256 in `~/.tnet-photos-magician/library-index.json`;
-re-runs queue only new/changed photos. Labelling uses the user's own
-Claude/GPT membership via the queue/labels file — no API key required
-(Gemini/OpenAI key remains an optional fallback in `classify.py`).
+Never delete the app data folder (Electron userData: library-index.json,
+faces.json, sort-plan.json, people-index.json, models/) on upgrade — it
+holds the one-time Deep Scan index and named people.
 
-People (v2.1): REAL local face clustering — scripts/faces.py, OpenCV
-YuNet+SFace ONNX on the user's computer only (faces never leave it, no
-cloud, no API key). "Same person in 300 photos, name them once": People
-view cards, name/merge/split, unnamed = Person 1/2…, arrange-by-people
-uses cluster names, embeddings cached by photo hash (incremental).
-Models are a one-click 38.9 MB download in the UI; opencv-python-headless
-is optional (requirements-faces.txt) — degrade gracefully without it.
-Never guess a name: only the user names a cluster.
+## The workflow (exactly as Royal specified)
 
-Safety: never delete originals. Copy is the default; move only on explicit
-confirmation. Duplicates/blurry go to "Review before deleting". Preview the
-plan before arranging. Local/private: the basic sort uploads nothing.
+1. Choose folder = location setting only. Nothing scanned/moved yet.
+2. Arrange mode: Dates / Locations / Names / Topics.
+3. SORT IMAGES scans (progress bar, cancellable) and only PLANS — writes
+   `sort-plan.json`, moves nothing. Images fly into folders in the UI.
+4. Visual preview per folder. Approve = copy (default) or move (explicit
+   confirm). Reject = adjust, SORT again, new plan.
+5. Find by Description: Deep Scan indexes what each image shows, once per
+   photo hash, progress bar, user's own Claude/GPT membership via
+   deep-scan-queue.json → labels.json import. No API key.
+6. Face Recognition: local YuNet+SFace (onnxruntime-node), people grouped
+   visually, merge / delete strangers / name once, rescan is incremental
+   and joins existing named people. Writes people-index.json, moves no files.
+   Faces never leave the computer. Never guess a name.
 
-Branding: Transformaiton logo + ALO the Magician in the UI, Inter font,
-tool page https://www.transformaiton.net/tools/tnet-photos-magician
+Safety: never delete originals. Every scan shows progress (count, percent,
+current file) and can be cancelled; per-file errors surface, never hang.
 
-Legacy pipeline (gather/classify/build_studio/organize/ask_alo) still works
-for the animated studio and phone-library sources; `SKILL.md` documents it.
+Branding: Transformaiton logo + ALO the Magician, Inter, tool page
+https://www.transformaiton.net/tools/tnet-photos-magician
+
+Legacy Python pipeline (scripts/, studio/) remains for reference; the
+desktop app in `app/` is the product. Tests: `npm test` (tests/test_v3.js).

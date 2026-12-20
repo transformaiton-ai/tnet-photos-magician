@@ -2,6 +2,48 @@
 
 **Years of photos. Sorted into folders. In minutes.**
 
+## v3.0.0 — a real desktop app (not a browser)
+
+![Photos Magician desktop app](assets/v3-desktop-app.png)
+
+Install: tell your AI `Setup github.com/transformaiton-ai/tnet-photos-magician`
+— or run `install.bat` on Windows (`./install.sh` on Mac/Linux), then
+double-click **Photos Magician** on your Desktop. It opens as its own app
+window. No browser, no localhost, no slash command, no skill.
+
+**Sort Images tab — the workflow:**
+1. **Choose the folder** where all your images are. Just a location
+   setting — nothing is scanned or moved yet.
+2. **Decide how to arrange them** — Dates, Locations, Names, or Topics.
+3. Click **SORT IMAGES** — ALO scans with a progress bar (images fly into
+   folders) but only **plans**: he writes a plan file saying where every
+   image would go. Nothing moves.
+4. **Preview** the folders and the images inside them. **Approve** and it
+   actually copies (or moves, only if you choose and confirm). **Reject**,
+   adjust step 2, and click SORT IMAGES again for a new plan.
+
+**Find by Description tab:** the Deep Scan indexes what each image shows
+inside — once per image, with a progress bar, using your own Claude/GPT
+membership (no API key). Then search "yellow jacket 1970s" and ALO finds it.
+New images are the only ones ever scanned again.
+
+**Face Recognition tab:** ALO finds every person and groups them visually,
+per person — **no files move**, he writes a people index. Merge people who
+are the same, delete random strangers you don't care about, name the people
+you know. Scan again and new photos join the people he already knows.
+Faces never leave your computer (local YuNet+SFace models, 38.9 MB one-time
+download in the tab).
+
+Every scan shows a progress bar with count, percent, and current file, and
+can be cancelled. Nothing is ever deleted.
+
+Plan file format (`sort-plan.json` in the app data folder): tool, version,
+status `planned-not-executed`, source/destination, rules, folder counts, and
+`items[]` — one entry per image with `src`, `filename`, `sha256`, planned
+`folder`, date, GPS. Approving executes exactly that plan and writes
+`index.json` in the destination.
+
+
 ## v2.1.0 — local face clustering: name them once
 
 **Same person in 300 photos? Name them once.** ALO finds faces and groups
