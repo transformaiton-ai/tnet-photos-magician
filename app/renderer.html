@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Transformation Photos Magician</title>
+<link rel="stylesheet" href="renderer.css"></head>
+<body>
+<header>
+  <img id="alo" src="assets/alo-magician.png" alt="ALO the Magician">
+  <div>
+    <img id="logo" src="assets/transformaiton-logo.png" alt="Transformaiton">
+    <h1>Photos Magician</h1>
+    <p class="tag">Years of photos. Sorted into folders. In minutes. <span id="ver"></span></p>
+  </div>
+  <nav>
+    <button class="tab active" data-tab="sort">Sort Images</button>
+    <button class="tab" data-tab="find">Find by Description</button>
+    <button class="tab" data-tab="faces">Face Recognition</button>
+  </nav>
+</header>
+
+<div id="progress-wrap" hidden>
+  <div id="progress-label">Working…</div>
+  <div class="bar"><div id="progress-bar"></div></div>
+  <div id="progress-detail"></div>
+  <button id="cancel-btn" class="ghost">Cancel</button>
+</div>
+<div id="toast" hidden></div>
+
+<!-- SORT TAB : Royal steps 1-4 -->
+<section id="tab-sort" class="panel">
+  <div class="step"><span class="num">1</span>
+    <div><h2>Choose the folder where all your images are</h2>
+    <p class="hint">Just a location setting — nothing is scanned or moved yet.</p>
+    <button id="choose-folder" class="primary">Choose Folder…</button>
+    <span id="folder-path" class="path">No folder chosen</span></div></div>
+
+  <div class="step"><span class="num">2</span>
+    <div><h2>How should ALO arrange them?</h2>
+    <div class="modes" id="modes">
+      <button data-mode="date" class="mode active">📅 Dates</button>
+      <button data-mode="location" class="mode">📍 Locations</button>
+      <button data-mode="people" class="mode">🧑 Names</button>
+      <button data-mode="topic" class="mode">🏷️ Topics</button>
+    </div>
+    <label id="gran-wrap">Date folders:
+      <select id="granularity"><option value="year-month">2025-06</option>
+      <option value="year/month">2025 / 06</option><option value="year">2025</option></select></label>
+    <p class="hint" id="mode-hint"></p></div></div>
+
+  <div class="step"><span class="num">3</span>
+    <div><h2>Sort Images — plan only, nothing moves yet</h2>
+    <p class="hint">ALO scans and writes a plan of where every image would go. You approve before anything happens.</p>
+    <button id="sort-btn" class="primary big">✨ SORT IMAGES</button>
+    <div id="flying" aria-hidden="true"></div></div></div>
+
+  <div class="step" id="preview-step" hidden><span class="num">4</span>
+    <div class="wide"><h2>Preview — this is the plan</h2>
+    <p id="preview-summary" class="hint"></p>
+    <div id="preview"></div>
+    <div class="approve-row">
+      <button id="choose-dest" class="ghost">Destination…</button>
+      <span id="dest-path" class="path">Pictures / TNet Photos Magician</span>
+      <label><input type="radio" name="action" value="copy" checked> Copy (safe)</label>
+      <label><input type="radio" name="action" value="move"> Move</label>
+      <button id="approve-btn" class="primary big">✅ Approve — do it</button>
+      <button id="reject-btn" class="danger">Reject — adjust &amp; sort again</button>
+    </div>
+    <p class="hint">Reject? Change step 2 above (or run Face Recognition / Deep Scan first), then click SORT IMAGES again for a new plan.</p>
+    </div></div>
+</section>
+
+<!-- FIND TAB -->
+<section id="tab-find" class="panel" hidden>
+  <h2>Find by Description</h2>
+  <p class="hint">ALO deep-scans every image once and indexes what is inside it.
+  It can take a long time on thousands of photos — the progress bar shows it thinking.
+  After that, searching is instant, and only <b>new</b> images are ever scanned again.
+  Labelling uses your own Claude/GPT membership — no API key.</p>
+  <p id="deep-status" class="path"></p>
+  <div class="row">
+    <button id="deep-scan-btn" class="primary">Deep Scan my images</button>
+    <button id="deep-import-btn" class="ghost">Import labels.json…</button>
+    <button id="deep-open-queue" class="ghost" hidden>Open scan queue file</button>
+  </div>
+  <p id="deep-next" class="hint"></p>
+  <div class="row search-row">
+    <input id="search-input" placeholder='Try: yellow jacket 1970s · dog beach · birthday cake'>
+    <button id="search-btn" class="primary">Search</button>
+  </div>
+  <div id="search-results" class="grid"></div>
+</section>
+
+<!-- FACES TAB -->
+<section id="tab-faces" class="panel" hidden>
+  <h2>Face Recognition</h2>
+  <p class="hint">ALO finds every person in your images and groups them — visually, per person.
+  <b>No files are moved</b>; it writes a people index. Merge people who are the same,
+  delete random strangers you don't care about, name the people you know.
+  Scan again later and new photos join the people ALO already knows.
+  Faces never leave this computer.</p>
+  <p id="people-status" class="path"></p>
+  <div class="row">
+    <button id="people-download" class="ghost" hidden>Download face models (38.9 MB, one time)</button>
+    <button id="people-scan-btn" class="primary big">Scan for people</button>
+    <button id="people-unignore" class="ghost">Bring back deleted people</button>
+  </div>
+  <div id="people" class="people-grid"></div>
+</section>
+
+<footer>Transformation Photos Magician · free · private — your photos stay on your computer ·
+transformaiton.net → Tools</footer>
+<script src="renderer.js"></script>
+</body></html>
