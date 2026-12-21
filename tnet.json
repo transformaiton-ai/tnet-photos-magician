@@ -3,13 +3,16 @@
  "brand": "Transformaiton",
  "entry": "install.bat then start.bat (Electron desktop app)",
  "features": [
-  "Desktop app (Electron) — own window, not a browser, not a skill",
+  "Desktop app (Electron) — own window, not a browser, not a skill; Desktop icon, no command prompt",
+  "Transformaiton brand format: Warm Cream, navy chunky cards, ALO guide + chat, Settings gear, footer UPDATE TO LATEST / HELP",
+  "Ask ALO chat: 'sort by dates', 'find yellow jacket', 'scan faces', 'help' run real actions; free-form queues to your own Claude/GPT (alo-request.json), never fake AI",
   "Step 1 choose folder = location setting only, nothing scanned yet",
   "Step 2 arrange by Dates, Locations, Names, or Topics",
-  "Step 3 SORT IMAGES scans with progress bar and only PLANS (sort-plan.json), moves nothing",
-  "Step 4 visual preview per folder; Approve copies/moves, Reject adjusts and re-plans",
-  "Find by Description tab: Deep Scan indexes what each image shows, once per image, progress bar, own Claude/GPT membership, no API key",
-  "Face Recognition tab: local face grouping per person, merge/delete strangers/name once, rescan incremental, people index file, no files moved",
+  "Step 3 SORT IMAGES animated scan (photos fly into folder cards) + PLAN ONLY (sort-plan.json), moves nothing",
+  "Step 4 visual preview per folder; Approve copies/moves (confetti), Reject adjusts and re-plans",
+  "Find by Description: Deep Scan with ALO-reading animation + counter, queue -> labels.json import -> instant search; once per image, own Claude/GPT, no API key, errors always shown",
+  "Face Recognition: models + engine download during setup (install.bat, 38.9 MB verified) so first open works offline; local grouping, merge/delete/name, rescan incremental, no files moved; Settings Repair if models missing",
+  "Settings: folders, defaults, face strictness, Deep Scan reset, text size A-/A+, LLM setup, update check — saved on this device",
   "Every scan: progress count/percent/current file, cancellable, never stuck",
   "Never deletes originals; copy default, move only on confirmation"
  ],
@@ -20,5 +23,5 @@
  "tagline": "Years of photos. Sorted into folders. In minutes.",
  "tool_page": "https://www.transformaiton.net/tools/tnet-photos-magician",
  "type": "tool",
- "version": "3.0.0"
+ "version": "3.1.0"
 }

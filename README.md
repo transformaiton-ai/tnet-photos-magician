@@ -2,40 +2,71 @@
 
 **Years of photos. Sorted into folders. In minutes.**
 
-## v3.0.0 — a real desktop app (not a browser)
+## v3.1.0 — Transformaiton brand format + ALO chat
 
-![Photos Magician desktop app](assets/v3-desktop-app.png)
+![Photos Magician v3.1 desktop app](assets/v3.1-desktop-app.png)
+
+Warm Cream, navy chunky cards, ALO guiding you with a speech bubble and a
+chat panel on the right. Header tabs, Settings gear (top right), footer
+with the Transformaiton logo, "Saved on this device", **UPDATE TO LATEST**
+and **HELP**. Real Desktop icon, **no command prompt** — double-click
+**Photos Magician** on your Desktop.
 
 Install: tell your AI `Setup github.com/transformaiton-ai/tnet-photos-magician`
-— or run `install.bat` on Windows (`./install.sh` on Mac/Linux), then
-double-click **Photos Magician** on your Desktop. It opens as its own app
-window. No browser, no localhost, no slash command, no skill.
+— or run `install.bat` on Windows (`./install.sh` on Mac/Linux). Setup
+downloads **everything** — Electron, the face engine, and the YuNet+SFace
+face models (38.9 MB from OpenCV Zoo, size + SHA-256 verified, one retry)
+into `app/models/` — so the app works **offline on first open**. No
+in-app download spinner, ever; if models are ever missing, Face
+Recognition says so plainly and **Settings → Repair face models**
+re-downloads them with progress. It opens as its own app window. No
+browser, no localhost, no slash command, no skill.
+
+**Ask ALO (chat panel):** type `sort by dates`, `find yellow jacket`,
+`scan faces`, `deep scan`, `settings`, `update`, or `help` and ALO does
+it for real. Free-form questions are written to `alo-request.json` for
+your own Claude/GPT (Settings explains the 1-minute setup); when it
+writes `alo-reply.json`, ALO shows the answer. **Never fake AI.**
 
 **Sort Images tab — the workflow:**
 1. **Choose the folder** where all your images are. Just a location
-   setting — nothing is scanned or moved yet.
+   setting — nothing is scanned or moved yet. (Remembered in Settings.)
 2. **Decide how to arrange them** — Dates, Locations, Names, or Topics.
-3. Click **SORT IMAGES** — ALO scans with a progress bar (images fly into
-   folders) but only **plans**: he writes a plan file saying where every
-   image would go. Nothing moves.
-4. **Preview** the folders and the images inside them. **Approve** and it
-   actually copies (or moves, only if you choose and confirm). **Reject**,
-   adjust step 2, and click SORT IMAGES again for a new plan.
+3. Click **SORT IMAGES** — photos fly into folder cards that fill with
+   counts while ALO scans, but he only **plans**: a plan file saying
+   where every image would go. Nothing moves.
+4. **Preview** the folders and the images inside them. **Approve**
+   (confetti!) and it actually copies (or moves, only if you choose and
+   confirm). **Reject**, adjust step 2, and click SORT IMAGES again.
 
-**Find by Description tab:** the Deep Scan indexes what each image shows
-inside — once per image, with a progress bar, using your own Claude/GPT
-membership (no API key). Then search "yellow jacket 1970s" and ALO finds it.
-New images are the only ones ever scanned again.
+**Find by Description tab:** press **Deep Scan** and watch ALO read your
+photos — thumbnails flying, counter "X of Y", progress bar. He writes
+`deep-scan-queue.json`; give it to your Claude/GPT (one click copies the
+instructions), it returns `labels.json`, you **Import labels.json…** —
+then search "yellow jacket 1970s" and ALO finds it instantly. Once per
+image, only new images ever scan again, your own membership, no API key.
+If anything fails, the error is shown in the tab — never a silent no-op.
 
-**Face Recognition tab:** ALO finds every person and groups them visually,
-per person — **no files move**, he writes a people index. Merge people who
-are the same, delete random strangers you don't care about, name the people
-you know. Scan again and new photos join the people he already knows.
-Faces never leave your computer (local YuNet+SFace models, 38.9 MB one-time
-download in the tab).
+**Face Recognition tab:** models already installed by setup. ALO finds
+every person and groups them visually, per person — **no files move**,
+he writes a people index. Merge people who are the same, delete random
+strangers you don't care about, name the people you know. Scan again and
+new photos join the people he already knows. Faces never leave this
+computer.
 
-Every scan shows a progress bar with count, percent, and current file, and
-can be cancelled. Nothing is ever deleted.
+**Settings (gear):** photo/destination folders, default arrange mode and
+copy/move, face strictness slider, face-model status + Repair, Deep Scan
+status + reset, text size A-/A+, your Claude/GPT connection, update
+check, version. Saved on this device (`settings.json` in the app data
+folder, untouched by updates).
+
+**UPDATE TO LATEST** (footer): `git pull --ff-only` in a git checkout,
+or downloads the latest zip from GitHub and installs it over the app
+folder — preserving `node_modules`, settings, and indexes — then offers
+a restart. **HELP** opens the tool page.
+
+Every scan shows a progress bar with count, percent, and current file,
+and can be cancelled. Nothing is ever deleted.
 
 Plan file format (`sort-plan.json` in the app data folder): tool, version,
 status `planned-not-executed`, source/destination, rules, folder counts, and
