@@ -1,5 +1,5 @@
 'use strict';
-/* TNet Photos Magician v3 core — pure Node, no dependencies.
+/* TNet Photos Magician v3.1 core — pure Node, no dependencies.
    Workflow (Royal, Dec 19): choose folder (setting only) -> choose arrange
    mode -> SORT IMAGES scans with progress and only PLANS (writes plan file,
    moves nothing) -> visual preview -> Approve executes / Reject re-plans.
@@ -8,7 +8,7 @@
    surfaces per-file errors instead of hanging. */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { parseExif } = require('./exif');
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.heic', '.heif', '.webp', '.gif', '.bmp']);
 const REVIEW = 'Review before deleting';
 const yieldLoop = () => new Promise(r => setImmediate(r));
@@ -53,6 +53,10 @@ async function scanFolder(root, opts = {}) {
     try {
       const photo = await withTimeout(readPhoto(p, root, hash), 30000, p);
       photos.push(photo);
+      // Live folder guess for the flying-tiles animation (preview is exact).
+      onProgress({ phase: 'scanning', done: i + 1, total: files.length, current: p,
+        percent: pct(i + 1, files.length),
+        photo: { filename: photo.filename, folder: folderFor(photo, opts.rules || {}) } });
     } catch (e) { photos.push({ src: p, filename: path.basename(p), error: String(e.message || e) }); }
     if (i % 8 === 7) await yieldLoop();
   }
@@ -193,16 +197,48 @@ class LibraryIndex {
     const { onProgress = () => {}, cancel = { cancelled: false } } = opts;
     const need = this.needsScan(photos), queue = [];
     for (let i = 0; i < need.length; i++) { if (cancel.cancelled) break;
-      onProgress({ phase: 'deep-scan-queue', done: i, total: need.length, current: need[i].src, percent: pct(i, need.length) });
+      onProgress({ phase: 'deep-scan-queue', done: i + 1, total: need.length, current: need[i].src,
+        percent: pct(i + 1, need.length),
+        photo: { filename: need[i].filename, src: need[i].src } });
       queue.push({ sha256: need[i].sha256, src: need[i].src, filename: need[i].filename, date: need[i].date });
       if (i % 50 === 49) await yieldLoop(); }
     onProgress({ phase: 'done', done: queue.length, total: need.length, percent: 100 });
-    return { instructions: 'Label each photo with your own Claude/GPT vision (your plan, no API key). ' +
-      'Return labels.json keyed by sha256: cat, tag, description, people, people_names (only names the user ' +
-      'gave — never guess), animals, clothing, event, place, objects, text, tags. Import it in Find by ' +
-      'Description. Already-indexed photos are never queued again.',
+    return { instructions: 'Label each photo in photos[] with your own Claude/GPT vision ' +
+      '(your plan, no API key). Open each src file, look at it, and return labels.json: an object ' +
+      'keyed by sha256 (filename also accepted), each value {cat, tag, description, people, ' +
+      'people_names (only names the user gave — never guess), animals, clothing, event, place, ' +
+      'objects, text, tags}. Example: {"<sha256>": {"cat":"Family","description":"boy in a ' +
+      'yellow jacket at the beach","tags":["beach","yellow jacket"]}}. Then the user clicks ' +
+      '"Import labels.json" in Find by Description. Already-indexed photos are never queued again.',
       queued: queue.length, already_indexed: photos.length - need.length, photos: queue };
   }
+}
+
+/* Accept labels.json in the shapes an LLM actually returns: object keyed
+   by sha256, object keyed by filename, {labels:{...}} / {photos:{...}}
+   wrappers, or an array of {sha256|filename, ...label}. Returns labels
+   keyed by sha256 plus the keys that matched no photo (never silent). */
+function normalizeLabels(labels, photos) {
+  let obj = labels;
+  if (obj && !Array.isArray(obj) && typeof obj === 'object') {
+    if (obj.labels && typeof obj.labels === 'object') obj = obj.labels;
+    else if (obj.photos && typeof obj.photos === 'object' && !Array.isArray(obj.photos)) obj = obj.photos;
+  }
+  const bySha = new Set(), byName = new Map();
+  for (const p of photos || []) {
+    if (p.sha256) { bySha.add(p.sha256); if (!byName.has(p.filename)) byName.set(p.filename, p.sha256); }
+  }
+  const entries = Array.isArray(obj)
+    ? obj.map(v => [v && (v.sha256 || v.filename || v.file || v.src), v])
+    : Object.entries(obj || {});
+  const mapped = {}, unmatched = [];
+  for (const [key, lab] of entries) {
+    if (!key || !lab || typeof lab !== 'object') { if (key) unmatched.push(String(key)); continue; }
+    const base = String(key).split(/[\\/]/).pop();
+    const sha = bySha.has(key) ? key : byName.get(key) || byName.get(base);
+    if (sha) mapped[sha] = lab; else unmatched.push(String(key));
+  }
+  return { mapped, unmatched };
 }
 function searchDescription(photos, query) {
   const stop = new Set(['find','me','the','picture','photo','of','a','in','with','from']);
@@ -305,4 +341,4 @@ class FaceStore {
       photos: p.faces.map(f => ({ src: f.src, filename: f.filename })) })) }; }
 }
 module.exports = { VERSION, IMAGE_EXT, scanFolder, listImages, folderFor, makePlan, writePlan,
-  applyPlan, LibraryIndex, searchDescription, FaceStore, cosine, safe };
+  applyPlan, LibraryIndex, normalizeLabels, searchDescription, FaceStore, cosine, safe };

@@ -1,112 +1,255 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Transformation Photos Magician</title>
+<title>TNet-Photos-Magician with ALO</title>
 <link rel="stylesheet" href="renderer.css"></head>
 <body>
-<header>
-  <img id="alo" src="assets/alo-magician.png" alt="ALO the Magician">
-  <div>
-    <img id="logo" src="assets/transformaiton-logo.png" alt="Transformaiton">
-    <h1>Photos Magician</h1>
-    <p class="tag">Years of photos. Sorted into folders. In minutes. <span id="ver"></span></p>
+
+<header id="topbar">
+  <div class="brand">
+    <img id="header-alo" class="brand-alo" alt="ALO the Magician">
+    <div class="brand-text">
+      <h1>TNet-Photos-Magician <span class="with-alo">with ALO</span></h1>
+      <p class="tag">Years of photos. Sorted into folders. In minutes. <span id="ver"></span></p>
+    </div>
   </div>
-  <nav>
+  <nav class="tabs" aria-label="Tools">
     <button class="tab active" data-tab="sort">Sort Images</button>
     <button class="tab" data-tab="find">Find by Description</button>
     <button class="tab" data-tab="faces">Face Recognition</button>
   </nav>
+  <div class="header-actions">
+    <button id="settings-btn" class="gear" title="Settings" aria-label="Settings">⚙️</button>
+  </div>
 </header>
 
-<div id="progress-wrap" hidden>
-  <div id="progress-label">Working…</div>
-  <div class="bar"><div id="progress-bar"></div></div>
-  <div id="progress-detail"></div>
-  <button id="cancel-btn" class="ghost">Cancel</button>
+<div id="layout">
+<main id="content">
+
+  <!-- Guide ALO: speech bubble changes per step / tab / scan state -->
+  <div id="guide" class="card guide-card">
+    <div class="guide-alo-wrap">
+      <img id="guide-alo" alt="ALO the Magician">
+      <div id="sparkles" aria-hidden="true"></div>
+    </div>
+    <div class="speech"><span id="alo-say">Pick your folder, I'll do the magic! 🪄</span></div>
+  </div>
+
+  <div id="progress-wrap" class="card" hidden>
+    <div id="progress-label">Working…</div>
+    <div class="bar"><div id="progress-bar"></div></div>
+    <div class="progress-row">
+      <div id="progress-detail"></div>
+      <button id="cancel-btn" class="btn ghost small">Cancel</button>
+    </div>
+  </div>
+  <div id="toast" hidden></div>
+
+  <!-- SORT TAB : Royal steps 1-4 -->
+  <section id="tab-sort" class="panel">
+    <div class="step card"><span class="num">1</span>
+      <div><h2>Choose the folder where all your images are</h2>
+      <p class="hint">Just a location setting — nothing is scanned or moved yet.</p>
+      <button id="choose-folder" class="btn primary">Choose Folder…</button>
+      <span id="folder-path" class="path">No folder chosen</span></div></div>
+
+    <div class="step card"><span class="num">2</span>
+      <div><h2>How should ALO arrange them?</h2>
+      <div class="modes" id="modes">
+        <button data-mode="date" class="btn mode active">📅 Dates</button>
+        <button data-mode="location" class="btn mode">📍 Locations</button>
+        <button data-mode="people" class="btn mode">🧑 Names</button>
+        <button data-mode="topic" class="btn mode">🏷️ Topics</button>
+      </div>
+      <label id="gran-wrap">Date folders:
+        <select id="granularity"><option value="year-month">2025-06</option>
+        <option value="year/month">2025 / 06</option><option value="year">2025</option></select></label>
+      <p class="hint" id="mode-hint"></p></div></div>
+
+    <div class="step card"><span class="num">3</span>
+      <div class="wide"><h2>Sort Images — plan only, nothing moves yet</h2>
+      <p class="hint">ALO scans and writes a plan of where every image would go. You approve before anything happens.</p>
+      <button id="sort-btn" class="btn primary big">✨ SORT IMAGES</button>
+      <div id="scan-stage" hidden>
+        <div id="scan-counter" class="scan-counter"></div>
+        <div id="flying" aria-hidden="true"></div>
+        <div id="scan-folders"></div>
+      </div></div></div>
+
+    <div class="step card" id="preview-step" hidden><span class="num">4</span>
+      <div class="wide"><h2>Preview — this is the plan</h2>
+      <p id="preview-summary" class="hint"></p>
+      <div id="preview"></div>
+      <div class="approve-row">
+        <button id="choose-dest" class="btn ghost">Destination…</button>
+        <span id="dest-path" class="path">No destination chosen</span>
+        <label><input type="radio" name="action" value="copy" checked> Copy (safe)</label>
+        <label><input type="radio" name="action" value="move"> Move</label>
+        <button id="approve-btn" class="btn primary big">✅ Approve — do it</button>
+        <button id="reject-btn" class="btn danger">Reject — adjust &amp; sort again</button>
+      </div>
+      <p class="hint">Reject? Change step 2 above (or run Face Recognition / Deep Scan first), then click SORT IMAGES again for a new plan.</p>
+      </div></div>
+  </section>
+
+  <!-- FIND TAB -->
+  <section id="tab-find" class="panel" hidden>
+    <div class="card panel-card">
+    <h2>Find by Description</h2>
+    <p class="hint">ALO deep-scans every image once and indexes what is inside it.
+    It can take a long time on thousands of photos — watch him read them below, counter and all.
+    After that, searching is instant, and only <b>new</b> images are ever scanned again.
+    Labelling uses your own Claude/GPT membership — no API key.</p>
+    <p id="deep-status" class="path"></p>
+    <div id="deep-stage" hidden>
+      <div class="deep-reader">
+        <img id="deep-alo" alt="ALO reading your photos">
+        <div>
+          <div id="deep-counter" class="scan-counter">ALO is reading your photos…</div>
+          <div id="deep-current" class="hint"></div>
+        </div>
+      </div>
+      <div id="deep-flying" aria-hidden="true"></div>
+    </div>
+    <div class="row">
+      <button id="deep-scan-btn" class="btn primary big">🔎 Deep Scan my images</button>
+      <button id="deep-import-btn" class="btn ghost">Import labels.json…</button>
+      <button id="deep-open-queue" class="btn ghost" hidden>Open scan queue file</button>
+      <button id="deep-copy-instructions" class="btn ghost" hidden>Copy instructions for my Claude/GPT</button>
+    </div>
+    <div id="deep-next" class="hint"></div>
+    <div id="deep-error" class="error-box" hidden></div>
+    <div class="row search-row">
+      <input id="search-input" placeholder="Try: yellow jacket 1970s · dog beach · birthday cake">
+      <button id="search-btn" class="btn primary">Search</button>
+    </div>
+    <div id="search-results" class="grid"></div>
+    </div>
+  </section>
+
+  <!-- FACES TAB -->
+  <section id="tab-faces" class="panel" hidden>
+    <div class="card panel-card">
+    <h2>Face Recognition</h2>
+    <p class="hint">ALO finds every person in your images and groups them — visually, per person.
+    <b>No files are moved</b>; it writes a people index. Merge people who are the same,
+    delete random strangers you don't care about, name the people you know.
+    Scan again later and new photos join the people ALO already knows.
+    Faces never leave this computer. Models install during setup — no downloads here.</p>
+    <p id="people-status" class="path"></p>
+    <div id="people-error" class="error-box" hidden>
+      <b>Face Recognition can't start yet.</b>
+      <p id="people-error-text"></p>
+      <button id="people-repair" class="btn primary">🔧 Repair — download face models (38.9 MB)</button>
+    </div>
+    <div class="row">
+      <button id="people-scan-btn" class="btn primary big">🧑 Scan for people</button>
+      <button id="people-unignore" class="btn ghost">Bring back deleted people</button>
+    </div>
+    <div id="people" class="people-grid"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ALO CHAT PANEL -->
+<aside id="alo-chat" aria-label="Ask ALO">
+  <div class="chat-head">
+    <img id="chat-alo" alt="ALO">
+    <div><b>Ask ALO</b><div class="chat-sub">Real commands, real magic — no fake AI</div></div>
+  </div>
+  <div id="chat-messages"></div>
+  <div class="chat-chips">
+    <button class="chip" data-say="sort by dates">sort by dates</button>
+    <button class="chip" data-say="find yellow jacket">find yellow jacket</button>
+    <button class="chip" data-say="scan faces">scan faces</button>
+    <button class="chip" data-say="help">help</button>
+  </div>
+  <div class="chat-input-row">
+    <input id="chat-input" placeholder="Ask ALO… (try: help)" autocomplete="off">
+    <button id="chat-send" class="btn primary">Send</button>
+  </div>
+</aside>
 </div>
-<div id="toast" hidden></div>
 
-<!-- SORT TAB : Royal steps 1-4 -->
-<section id="tab-sort" class="panel">
-  <div class="step"><span class="num">1</span>
-    <div><h2>Choose the folder where all your images are</h2>
-    <p class="hint">Just a location setting — nothing is scanned or moved yet.</p>
-    <button id="choose-folder" class="primary">Choose Folder…</button>
-    <span id="folder-path" class="path">No folder chosen</span></div></div>
-
-  <div class="step"><span class="num">2</span>
-    <div><h2>How should ALO arrange them?</h2>
-    <div class="modes" id="modes">
-      <button data-mode="date" class="mode active">📅 Dates</button>
-      <button data-mode="location" class="mode">📍 Locations</button>
-      <button data-mode="people" class="mode">🧑 Names</button>
-      <button data-mode="topic" class="mode">🏷️ Topics</button>
+<!-- SETTINGS DRAWER -->
+<div id="settings-overlay" hidden>
+  <aside id="settings-panel" class="card" aria-label="Settings">
+    <div class="settings-head">
+      <h2>⚙️ Settings</h2>
+      <button id="settings-close" class="btn ghost small">✕ Close</button>
     </div>
-    <label id="gran-wrap">Date folders:
-      <select id="granularity"><option value="year-month">2025-06</option>
-      <option value="year/month">2025 / 06</option><option value="year">2025</option></select></label>
-    <p class="hint" id="mode-hint"></p></div></div>
 
-  <div class="step"><span class="num">3</span>
-    <div><h2>Sort Images — plan only, nothing moves yet</h2>
-    <p class="hint">ALO scans and writes a plan of where every image would go. You approve before anything happens.</p>
-    <button id="sort-btn" class="primary big">✨ SORT IMAGES</button>
-    <div id="flying" aria-hidden="true"></div></div></div>
+    <h3>Photos</h3>
+    <label class="set-row"><span>Photo folder</span>
+      <span class="set-value" id="set-photo-folder">Not chosen</span>
+      <button id="set-choose-folder" class="btn ghost small">Change…</button></label>
+    <label class="set-row"><span>Destination folder</span>
+      <span class="set-value" id="set-destination">Not chosen</span>
+      <button id="set-choose-dest" class="btn ghost small">Change…</button></label>
+    <label class="set-row"><span>Default arrange mode</span>
+      <select id="set-mode">
+        <option value="date">📅 Dates</option><option value="location">📍 Locations</option>
+        <option value="people">🧑 Names</option><option value="topic">🏷️ Topics</option>
+      </select></label>
+    <label class="set-row"><span>Default action</span>
+      <select id="set-action">
+        <option value="copy">Copy (safe)</option><option value="move">Move (asks first)</option>
+      </select></label>
 
-  <div class="step" id="preview-step" hidden><span class="num">4</span>
-    <div class="wide"><h2>Preview — this is the plan</h2>
-    <p id="preview-summary" class="hint"></p>
-    <div id="preview"></div>
-    <div class="approve-row">
-      <button id="choose-dest" class="ghost">Destination…</button>
-      <span id="dest-path" class="path">Pictures / TNet Photos Magician</span>
-      <label><input type="radio" name="action" value="copy" checked> Copy (safe)</label>
-      <label><input type="radio" name="action" value="move"> Move</label>
-      <button id="approve-btn" class="primary big">✅ Approve — do it</button>
-      <button id="reject-btn" class="danger">Reject — adjust &amp; sort again</button>
+    <h3>Face Recognition</h3>
+    <label class="set-row"><span>Same-person strictness</span>
+      <input type="range" id="set-face-threshold" min="0.20" max="0.60" step="0.01">
+      <span class="set-value" id="set-face-threshold-value"></span></label>
+    <p class="hint">Higher = stricter (fewer wrong merges). Default 0.36. Applies next scan / regroup.</p>
+    <p id="set-face-status" class="path"></p>
+    <div class="row">
+      <button id="set-face-repair" class="btn ghost small">🔧 Repair face models</button>
     </div>
-    <p class="hint">Reject? Change step 2 above (or run Face Recognition / Deep Scan first), then click SORT IMAGES again for a new plan.</p>
-    </div></div>
-</section>
 
-<!-- FIND TAB -->
-<section id="tab-find" class="panel" hidden>
-  <h2>Find by Description</h2>
-  <p class="hint">ALO deep-scans every image once and indexes what is inside it.
-  It can take a long time on thousands of photos — the progress bar shows it thinking.
-  After that, searching is instant, and only <b>new</b> images are ever scanned again.
-  Labelling uses your own Claude/GPT membership — no API key.</p>
-  <p id="deep-status" class="path"></p>
-  <div class="row">
-    <button id="deep-scan-btn" class="primary">Deep Scan my images</button>
-    <button id="deep-import-btn" class="ghost">Import labels.json…</button>
-    <button id="deep-open-queue" class="ghost" hidden>Open scan queue file</button>
-  </div>
-  <p id="deep-next" class="hint"></p>
-  <div class="row search-row">
-    <input id="search-input" placeholder='Try: yellow jacket 1970s · dog beach · birthday cake'>
-    <button id="search-btn" class="primary">Search</button>
-  </div>
-  <div id="search-results" class="grid"></div>
-</section>
+    <h3>Deep Scan</h3>
+    <p id="set-deep-status" class="path"></p>
+    <div class="row">
+      <button id="set-deep-reset" class="btn danger small">Reset Deep Scan index…</button>
+    </div>
 
-<!-- FACES TAB -->
-<section id="tab-faces" class="panel" hidden>
-  <h2>Face Recognition</h2>
-  <p class="hint">ALO finds every person in your images and groups them — visually, per person.
-  <b>No files are moved</b>; it writes a people index. Merge people who are the same,
-  delete random strangers you don't care about, name the people you know.
-  Scan again later and new photos join the people ALO already knows.
-  Faces never leave this computer.</p>
-  <p id="people-status" class="path"></p>
-  <div class="row">
-    <button id="people-download" class="ghost" hidden>Download face models (38.9 MB, one time)</button>
-    <button id="people-scan-btn" class="primary big">Scan for people</button>
-    <button id="people-unignore" class="ghost">Bring back deleted people</button>
-  </div>
-  <div id="people" class="people-grid"></div>
-</section>
+    <h3>Text size</h3>
+    <div class="row">
+      <button id="set-font-down" class="btn ghost">A-</button>
+      <span id="set-font-value" class="set-value">100%</span>
+      <button id="set-font-up" class="btn ghost">A+</button>
+    </div>
 
-<footer>Transformation Photos Magician · free · private — your photos stay on your computer ·
-transformaiton.net → Tools</footer>
+    <h3>Your Claude / GPT (ALO chat brain)</h3>
+    <p class="hint">ALO's commands run right here. Free-form questions are written to
+    <b>alo-request.json</b> in the app data folder for <b>your own</b> Claude/GPT —
+    point it at that file and ask it to write <b>alo-reply.json</b> next to it.
+    ALO shows the answer in chat. No API key, your plan tokens, never fake AI.</p>
+    <p id="set-llm-status" class="path"></p>
+    <label class="set-row"><span>My Claude/GPT is set up to answer</span>
+      <input type="checkbox" id="set-llm-connected"></label>
+
+    <h3>App</h3>
+    <p class="path">Version <span id="set-version"></span> · data folder: <span id="set-user-data"></span></p>
+    <div class="row">
+      <button id="set-update-check" class="btn ghost small">Check for updates</button>
+      <span id="set-update-status" class="hint"></span>
+    </div>
+  </aside>
+</div>
+
+<footer id="footer">
+  <button id="footer-home" class="footer-brand" title="Open transformaiton.net">
+    <img id="footer-logo" alt="Transformaiton">
+    <span class="footer-link">transformaiton.net</span>
+  </button>
+  <div class="footer-center">💾 Saved on this device</div>
+  <div class="footer-actions">
+    <button id="update-btn" class="btn primary chunky">⬆ UPDATE TO LATEST</button>
+    <button id="help-btn" class="btn ghost chunky">HELP</button>
+  </div>
+</footer>
+
+<div id="confetti" aria-hidden="true"></div>
+<script src="assets-inline.js"></script>
+<script src="alo-chat.js"></script>
 <script src="renderer.js"></script>
 </body></html>

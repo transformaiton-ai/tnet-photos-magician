@@ -1,42 +1,116 @@
 'use strict';
 /* Local face engine: YuNet detection + SFace embeddings via onnxruntime-node.
-   OPTIONAL dependency — app runs fully without it; Face Recognition tab then
-   shows the one install step. Faces never leave this computer.
-   Models (38.9 MB total) download once into userData/models on user click. */
+   Models are downloaded by install.bat / install.sh during SETUP into
+   app/models/ (38.9 MB, OpenCV Zoo, size + SHA-256 verified) so the app
+   works offline on first open. The app never downloads on its own; the
+   only in-app download is Settings > Repair, with progress, a stall
+   timeout, one retry, and checksum verify — never a stuck spinner.
+   Faces never leave this computer. */
 const fs = require('fs'), path = require('path'), https = require('https');
+const crypto = require('crypto');
 const MODELS = [
-  { file: 'face_detection_yunet_2023mar.onnx', mb: 0.2,
+  { file: 'face_detection_yunet_2023mar.onnx', bytes: 232589,
+    sha256: '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4',
     url: 'https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx' },
-  { file: 'face_recognition_sface_2021dec.onnx', mb: 36.9,
+  { file: 'face_recognition_sface_2021dec.onnx', bytes: 38696353,
+    sha256: '0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79',
     url: 'https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx' }];
-function status(modelsDir) {
-  let ort = false; try { require.resolve('onnxruntime-node'); ort = true; } catch (_) {}
-  const have = MODELS.map(m => fs.existsSync(path.join(modelsDir, m.file)));
-  return { runtime_installed: ort, models_downloaded: have.every(Boolean),
-    ready: ort && have.every(Boolean), download_mb: 38.9,
-    hint: !ort ? 'Run install.bat (or: npm install onnxruntime-node) once, then reopen the app.'
-      : !have.every(Boolean) ? 'Click "Download face models (38.9 MB, one time)".' : 'Ready.' };
+const TOTAL_MB = Math.round(MODELS.reduce((a, m) => a + m.bytes, 0) / 1e5) / 10; // 38.9
+
+/* First candidate dir that contains BOTH models at the exact byte size,
+   else the first candidate (installer target). Accepts string or array. */
+function resolveModelsDir(dirs) {
+  const list = Array.isArray(dirs) ? dirs : [dirs];
+  for (const d of list) if (d && MODELS.every(m => modelOk(path.join(d, m.file), m))) return d;
+  return list[0];
 }
-function download(url, dest, onProgress) {
+function modelOk(file, model) {
+  try { return fs.statSync(file).size === model.bytes; } catch (_) { return false; }
+}
+function status(dirs) {
+  let ort = false; try { require.resolve('onnxruntime-node'); ort = true; } catch (_) {}
+  const dir = resolveModelsDir(dirs);
+  const models = MODELS.map(m => ({ file: m.file, bytes: m.bytes,
+    present: modelOk(path.join(dir, m.file), m),
+    actual_bytes: (() => { try { return fs.statSync(path.join(dir, m.file)).size; }
+      catch (_) { return 0; } })() }));
+  const have = models.every(m => m.present);
+  return { runtime_installed: ort, models_downloaded: have, models_dir: dir,
+    models, ready: ort && have, download_mb: TOTAL_MB,
+    hint: !ort ? 'Face engine (onnxruntime) is missing — re-run install.bat, it installs everything during setup.'
+      : !have ? 'Face models are missing or incomplete in ' + dir +
+          '. They normally download during setup (install.bat). ' +
+          'Click Repair to download them now (' + TOTAL_MB + ' MB), or re-run install.bat.'
+        : 'Face models ready — works offline. Faces never leave this computer.' };
+}
+function sha256File(file) {
   return new Promise((res, rej) => {
-    https.get(url, r => {
-      if ([301, 302, 307, 308].includes(r.statusCode)) return res(download(r.headers.location, dest, onProgress));
-      if (r.statusCode !== 200) return rej(new Error('Download failed: HTTP ' + r.statusCode));
-      const total = +r.headers['content-length'] || 0; let done = 0;
-      const out = fs.createWriteStream(dest + '.part');
-      r.on('data', d => { done += d.length; onProgress && onProgress({ done, total }); });
-      r.pipe(out); out.on('finish', () => { fs.renameSync(dest + '.part', dest); res(dest); });
-      out.on('error', rej); r.on('error', rej);
-    }).on('error', rej);
+    const h = crypto.createHash('sha256'), s = fs.createReadStream(file);
+    s.on('data', d => h.update(d)); s.on('end', () => res(h.digest('hex'))); s.on('error', rej);
   });
 }
-async function downloadModels(modelsDir, onProgress = () => {}) {
-  fs.mkdirSync(modelsDir, { recursive: true });
-  for (const m of MODELS) { const dest = path.join(modelsDir, m.file);
-    if (!fs.existsSync(dest)) await download(m.url, dest,
-      p => onProgress({ phase: 'downloading-models', current: m.file, ...p,
-        percent: p.total ? Math.round(1000 * p.done / p.total) / 10 : 0 })); }
-  return status(modelsDir);
+/* One download attempt: follows redirects, progress, 30s stall timeout,
+   cancel token, exact-size check. Rejects with a readable message. */
+function downloadOnce(model, dest, onProgress, cancel, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    if (redirects > 5) return reject(new Error('Too many redirects downloading ' + model.file));
+    const req = https.get(model.url, { headers: { 'User-Agent': 'TNet-Photos-Magician' } }, r => {
+      if ([301, 302, 307, 308].includes(r.statusCode)) {
+        r.resume();
+        return resolve(downloadOnce(model, dest, onProgress, cancel, redirects + 1));
+      }
+      if (r.statusCode !== 200) { r.resume();
+        return reject(new Error('Download of ' + model.file + ' failed: HTTP ' + r.statusCode)); }
+      const total = +r.headers['content-length'] || model.bytes; let done = 0;
+      const out = fs.createWriteStream(dest + '.part');
+      const stall = setTimeout(() => { req.destroy(new Error(
+        'Download stalled (no data for 30s): ' + model.file)); }, 30000);
+      const tick = () => { stall.refresh && stall.refresh(); };
+      r.on('data', d => { done += d.length; tick();
+        if (cancel && cancel.cancelled) { req.destroy(new Error('Download cancelled.')); return; }
+        onProgress && onProgress({ phase: 'downloading-models', current: model.file,
+          done, total, percent: Math.round(1000 * done / total) / 10 }); });
+      r.pipe(out);
+      out.on('finish', () => { clearTimeout(stall);
+        if (done !== model.bytes) { fs.rmSync(dest + '.part', { force: true });
+          return reject(new Error(model.file + ' downloaded ' + done +
+            ' bytes, expected ' + model.bytes + ' — incomplete, not installed.')); }
+        fs.renameSync(dest + '.part', dest); resolve(dest); });
+      out.on('error', e => { clearTimeout(stall); reject(e); });
+      r.on('error', e => { clearTimeout(stall); reject(e); });
+    });
+    req.on('error', reject);
+    req.setTimeout(30000, () => req.destroy(new Error(
+      'Download timed out connecting for ' + model.file)));
+  });
+}
+/* Repair: download missing/corrupt models into the first writable
+   candidate dir, retry each once, verify SHA-256 before declaring ready. */
+async function downloadModels(dirs, onProgress = () => {}, cancel = { cancelled: false }) {
+  const list = Array.isArray(dirs) ? dirs : [dirs];
+  let dir = resolveModelsDir(list);
+  try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); }
+  catch (_) { dir = list[list.length - 1]; fs.mkdirSync(dir, { recursive: true }); }
+  for (const m of MODELS) {
+    const dest = path.join(dir, m.file);
+    if (modelOk(dest, m) && await sha256File(dest) === m.sha256) continue;
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        onProgress({ phase: 'downloading-models', current: m.file, done: 0,
+          total: m.bytes, percent: 0 });
+        await downloadOnce(m, dest, onProgress, cancel);
+        const sum = await sha256File(dest);
+        if (sum !== m.sha256) throw new Error(m.file + ' checksum mismatch — file removed.');
+        lastErr = null; break;
+      } catch (e) { lastErr = e; fs.rmSync(dest + '.part', { force: true });
+        if (cancel.cancelled) break; }
+    }
+    if (lastErr) throw new Error('Could not download face model ' + m.file + ': ' +
+      lastErr.message + ' Check your internet, then click Repair again or re-run install.bat.');
+  }
+  onProgress({ phase: 'done', percent: 100 });
+  return status(list);
 }
 /* Decode JPEG/PNG to RGB pixels using Electron nativeImage (main process). */
 function makeEngine(modelsDir, nativeImage) {
@@ -52,18 +126,27 @@ function makeEngine(modelsDir, nativeImage) {
     const img = nativeImage.createFromPath(photo.src);
     if (img.isEmpty()) return [];
     const { width: W, height: H } = img.getSize();
-    const scale = Math.min(1, 640 / Math.max(W, H));
-    const w = Math.max(32, Math.round(W * scale / 32) * 32), h = Math.max(32, Math.round(H * scale / 32) * 32);
-    const bmp = img.resize({ width: w, height: h }).toBitmap(); // BGRA
-    const data = new Float32Array(3 * w * h);
-    for (let i = 0; i < w * h; i++) {
-      data[i] = bmp[i * 4 + 2]; data[w * h + i] = bmp[i * 4 + 1]; data[2 * w * h + i] = bmp[i * 4]; }
-    const input = new ort.Tensor('float32', data, [1, 3, h, w]);
+    /* YuNet 2023mar has a FIXED 640x640 input — v3 fed it aspect-sized
+       tensors and the engine threw "invalid dimensions" on every photo.
+       Letterbox: scale to fit 640x640, pad with gray, map boxes back. */
+    const S = 640, scale = Math.min(S / W, S / H);
+    const rw = Math.max(1, Math.round(W * scale)), rh = Math.max(1, Math.round(H * scale));
+    const padX = Math.floor((S - rw) / 2), padY = Math.floor((S - rh) / 2);
+    const bmp = img.resize({ width: rw, height: rh }).toBitmap(); // BGRA
+    const data = new Float32Array(3 * S * S).fill(114);
+    for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
+      const src = (y * rw + x) * 4, dst = (y + padY) * S + (x + padX);
+      data[dst] = bmp[src + 2]; data[S * S + dst] = bmp[src + 1];
+      data[2 * S * S + dst] = bmp[src]; }
+    const input = new ort.Tensor('float32', data, [1, 3, S, S]);
     const out = await det.run({ input });
-    const faces = decodeYuNet(out, w, h, 0.6);
+    const faces = decodeYuNet(out, S, S, 0.6)
+      .map(f => ({ ...f, x: (f.x - padX) / scale, y: (f.y - padY) / scale,
+        w: f.w / scale, h: f.h / scale }))
+      .filter(f => f.x + f.w > 0 && f.y + f.h > 0 && f.x < W && f.y < H);
     const results = [];
     for (const f of faces.slice(0, 20)) {
-      const crop = cropAlign(img, f, W / w, H / h);
+      const crop = cropAlign(img, f, 1, 1);
       if (!crop) continue;
       const cb = crop.resize({ width: 112, height: 112 }).toBitmap();
       const cd = new Float32Array(3 * 112 * 112);
@@ -71,7 +154,7 @@ function makeEngine(modelsDir, nativeImage) {
         cd[i] = cb[i * 4 + 2]; cd[112 * 112 + i] = cb[i * 4 + 1]; cd[2 * 112 * 112 + i] = cb[i * 4]; }
       const r = await rec.run({ [rec.inputNames[0]]: new ort.Tensor('float32', cd, [1, 3, 112, 112]) });
       const emb = Array.from(r[rec.outputNames[0]].data);
-      results.push({ box: { x: f.x * W / w, y: f.y * H / h, w: f.w * W / w, h: f.h * H / h, score: f.score },
+      results.push({ box: { x: f.x, y: f.y, w: f.w, h: f.h, score: f.score },
         embedding: emb });
     }
     return results;
@@ -113,4 +196,5 @@ function cropAlign(img, f, sx, sy) {
       height: Math.min(h, img.getSize().height - y) });
     return c.isEmpty() ? null : c; } catch (_) { return null; }
 }
-module.exports = { MODELS, status, downloadModels, makeEngine, decodeYuNet };
+module.exports = { MODELS, TOTAL_MB, status, downloadModels, makeEngine, decodeYuNet,
+  resolveModelsDir, modelOk };
